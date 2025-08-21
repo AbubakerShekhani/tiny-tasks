@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { load } from "@/app/lib/taskStore";
 import type { Task, TaskStatus } from "@/app/lib/types";
 import TaskForm from "@/app/components/TaskForm";
@@ -15,7 +15,14 @@ export default function Home() {
   const [q, setQ] = useState<string>("");
   const [nonce, setNonce] = useState<number>(0);
 
-  const tasks: Task[] = useMemo(() => load().tasks, [nonce]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [hasLoaded, setHasLoaded] = useState<boolean>(false);
+
+  useEffect(() => {
+    // Read from localStorage only on the client after mount/updates
+    setTasks(load().tasks);
+    setHasLoaded(true);
+  }, [nonce]);
 
   const filtered = useMemo(() => {
     const keyword = q.trim().toLowerCase();
@@ -55,7 +62,15 @@ export default function Home() {
       ) : null}
 
       <section className="border rounded p-1 sm:p-2 space-y-2">
-        {filtered.length === 0 ? (
+        {!hasLoaded ? (
+          <div className="p-4">
+            <div className="animate-pulse space-y-3">
+              <div className="h-4 bg-gray-200 rounded w-3/4" />
+              <div className="h-4 bg-gray-200 rounded w-1/2" />
+              <div className="h-4 bg-gray-200 rounded w-2/3" />
+            </div>
+          </div>
+        ) : filtered.length === 0 ? (
           <EmptyState message={tasks.length === 0 ? "No tasks yet" : "No results"} />
         ) : (
           filtered.map((t) => (
